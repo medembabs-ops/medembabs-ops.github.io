@@ -96,8 +96,16 @@ label.f input{display:block;width:100%;min-height:48px;margin-top:4px;padding:0 
 <dialog id="door" aria-labelledby="doorT">
   <h2 id="doorT">Who's this?</h2>
   <div class="pick"><button class="him" data-me="him" aria-pressed="false"><span class="nHim"></span></button><button class="her" data-me="her" aria-pressed="false"><span class="nHer"></span></button></div>
-  <form id="doorF"><label class="f" id="keyL">Our secret key<input id="key" type="password" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
-  <p id="err" role="alert" hidden></p><div class="row"><button class="solid" id="enter">Open our scrapbook</button></div></form>
+  <form id="doorF"><label class="f" id="keyL"><span id="keyT">Password</span><input id="key" type="password" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+  <p id="err" role="alert" hidden></p><div class="row"><button class="solid" id="enter">Open our scrapbook</button><button type="button" id="toInvite" hidden>Invite link</button></div></form>
+</dialog>
+<dialog id="invite" aria-labelledby="invT">
+  <h2 id="invT">Invite <span id="other"></span></h2>
+  <p>Choose a password for the two of you. This makes a private link that only opens with it.</p>
+  <form id="invF"><label class="f">Password<input id="pass" type="text" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+  <label class="f" id="linkL" hidden>Your private link<input id="link" readonly></label>
+  <p id="invMsg" role="status" style="margin-top:12px"></p>
+  <div class="row"><button class="solid" id="make">Make the link</button><button type="button" class="solid" id="copy" hidden>Copy link</button><button type="button" id="later">Close</button></div></form>
 </dialog>
 <input class="hide" id="file" type="file" accept="image/*" tabindex="-1" aria-hidden="true">
 
@@ -180,7 +188,7 @@ let me = keep.get("me"), page = today(), busy = false, noteT;
 
 function say(text, stay) { clearTimeout(noteT); $("#note").textContent = text; $("#note").hidden = !text; if (text && !stay) noteT = setTimeout(rest, 5000); }
 function rest() { PREVIEW ? say("Preview: photos stay on this device and aren't shared yet.", true) : say(""); }
-function trouble(e) { console.warn(e); say(e.status === 401 || e.status === 403 ? "The secret key isn't working any more. Tap your name to enter it again." : "That didn't save. Check your connection and try again."); }
+function trouble(e) { console.warn(e); say(e.status === 401 || e.status === 403 ? "The secret key isn't working any more. Tap the names at the top to enter it again." : "That didn't save. Check your connection and try again."); }
 
 /* ---- shrink photos before saving (also drops the location stored inside them) ---- */
 async function shrink(file) {
@@ -268,8 +276,30 @@ $("#file").onchange = async () => {
   busy = false;
 };
 
-/* ---- the door: who you are, and the key ---- */
-function door() { pick(me); $("#keyL").hidden = PREVIEW; $("#key").value = ""; $("#err").hidden = true; if (!$("#door").open) $("#door").showModal(); }
+/* ---- invite link: the GitHub key, locked with your password. The lock travels only in the link, never in this page ---- */
+const b64 = u => btoa(String.fromCharCode(...u)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const un64 = t => Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+async function lockKey(pass, salt) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass.trim().toLowerCase()), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt, iterations: 600000 }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+async function lock(key, pass) { const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)); return b64(new Uint8Array([...salt, ...iv, ...new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await lockKey(pass, salt), new TextEncoder().encode(key)))])); }
+async function unlock(text, pass) { const u = un64(text), salt = u.slice(0, 16); return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: u.slice(16, 28) }, await lockKey(pass, salt), u.slice(28))); }
+let invited = false;
+function readInvite() { if (location.hash.startsWith("#invite-")) { keep.set("lock", location.hash.slice(8)); invited = true; history.replaceState(null, "", location.pathname); } }
+readInvite(); addEventListener("hashchange", () => { readInvite(); if (invited) door(); });
+function invite() { $("#door").close(); $("#other").textContent = BOOK[me === "him" ? "her" : "him"]; $("#linkL").hidden = $("#copy").hidden = true; $("#make").hidden = false; $("#pass").value = $("#invMsg").textContent = ""; $("#invite").showModal(); }
+$("#toInvite").onclick = invite; $("#later").onclick = () => $("#invite").close();
+$("#invF").onsubmit = async e => {
+  e.preventDefault(); const p = $("#pass").value.trim(); if (p.length < 4) { $("#invMsg").textContent = "Type a password with at least 4 letters."; return; }
+  const text = await lock(keep.get("key"), p); keep.set("lock", text);
+  $("#link").value = location.origin + location.pathname + "#invite-" + text; $("#linkL").hidden = $("#copy").hidden = false; $("#make").hidden = true;
+  $("#invMsg").textContent = "Send this link privately, and tell them the password separately. The password only works on phones that have opened this link.";
+};
+$("#copy").onclick = async () => { try { await navigator.clipboard.writeText($("#link").value); $("#copy").textContent = "Copied"; setTimeout(() => $("#copy").textContent = "Copy link", 2000); } catch { $("#link").select(); $("#invMsg").textContent = "Press and hold the link to copy it."; } };
+
+/* ---- the door: who you are, and the password ---- */
+function door() { pick(me); $("#keyL").hidden = PREVIEW; $("#key").value = ""; $("#err").hidden = true; $("#keyT").textContent = keep.get("lock") ? "Password" : "GitHub key (first time only)"; $("#toInvite").hidden = PREVIEW || !me || !keep.get("key"); if (!$("#door").open) $("#door").showModal(); }
 function pick(who) { $$("[data-me]").forEach(b => b.setAttribute("aria-pressed", b.dataset.me === who)); }
 function fail(t) { $("#err").textContent = t; $("#err").hidden = false; }
 $$("[data-me]").forEach(b => b.onclick = () => pick(b.dataset.me));
@@ -278,10 +308,15 @@ $("#door").addEventListener("cancel", e => { if (!me || (!PREVIEW && !keep.get("
 $("#doorF").onsubmit = async e => {
   e.preventDefault(); const who = $('[data-me][aria-pressed="true"]')?.dataset.me, old = keep.get("key"), typed = $("#key").value.trim();
   if (!who) return fail("Tap your name first.");
-  if (!PREVIEW && !typed && !old) return fail("Paste the secret key first.");
-  if (typed) keep.set("key", typed);
+  const raw = /^(github_pat_|ghp_)/.test(typed);
+  if (!PREVIEW && !typed && (!old || invited)) return fail(keep.get("lock") ? "Type the password first." : "Paste the GitHub key first.");
+  if (typed && !raw && !keep.get("lock")) return fail("Open the private invite link first, then type the password. If you're setting this up, paste the GitHub key.");
   $("#enter").disabled = true;
-  try { await store.open(); me = who; keep.set("me", me); $("#door").close(); rest(); paint(); }
+  if (typed) {
+    try { keep.set("key", raw ? typed : await unlock(keep.get("lock"), typed)); }
+    catch { $("#enter").disabled = false; return fail("That's not the password. Try again."); }
+  }
+  try { await store.open(); me = who; keep.set("me", me); invited = false; $("#door").close(); rest(); paint(); if (raw) invite(); }
   catch (x) { keep.set("key", old); fail(x.message === "PUBLIC" ? "The photo repo is public. Make it private on GitHub first, so nobody else can see your pictures." : x.status === 401 ? "That key isn't right. Copy it again and paste the whole thing." : x.status === 404 || x.status === 403 ? "This key can't open " + BOOK.repo + ". Check the repo exists and the key is allowed to use it." : "Couldn't connect. Check your internet and try again."); }
   $("#enter").disabled = false;
 };
@@ -289,7 +324,7 @@ $("#doorF").onsubmit = async e => {
 document.addEventListener("visibilitychange", async () => { if (document.hidden || PREVIEW || !me || busy || document.querySelector("dialog[open]") || document.activeElement?.className === "cap") return; try { await store.load(); $("#year").hidden ? paint() : year(); } catch {} });
 
 paint(); rest();
-if (me && (PREVIEW || keep.get("key"))) store.open().then(() => paint(), e => { if (e.status || e.message === "PUBLIC") door(); else say("Couldn't connect. Check your internet and reload the page.", true); }); else door();
+if (me && !invited && (PREVIEW || keep.get("key"))) store.open().then(() => paint(), e => { if (e.status || e.message === "PUBLIC") door(); else say("Couldn't connect. Check your internet and reload the page.", true); }); else door();
 }
 </script>
 </body>
