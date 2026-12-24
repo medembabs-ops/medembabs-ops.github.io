@@ -97,7 +97,7 @@ label.f input{display:block;width:100%;min-height:48px;margin-top:4px;padding:0 
   <h2 id="doorT">Who's this?</h2>
   <div class="pick"><button class="him" data-me="him" aria-pressed="false"><span class="nHim"></span></button><button class="her" data-me="her" aria-pressed="false"><span class="nHer"></span></button></div>
   <form id="doorF"><label class="f" id="keyL"><span id="keyT">Password</span><input id="key" type="password" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
-  <p id="err" role="alert" hidden></p><div class="row"><button class="solid" id="enter">Open our scrapbook</button><button type="button" id="toInvite" hidden>Invite link</button></div></form>
+  <p id="err" role="alert" hidden></p><div class="row"><button class="solid" id="enter">Open our scrapbook</button><button type="button" id="toInvite" hidden>Invite link</button><button type="button" id="setup" hidden>First-time setup</button></div></form>
 </dialog>
 <dialog id="invite" aria-labelledby="invT">
   <h2 id="invT">Invite <span id="other"></span></h2>
@@ -289,6 +289,7 @@ let invited = false;
 function readInvite() { if (location.hash.startsWith("#invite-")) { keep.set("lock", location.hash.slice(8)); invited = true; history.replaceState(null, "", location.pathname); } }
 readInvite(); addEventListener("hashchange", () => { readInvite(); if (invited) door(); });
 function invite() { $("#door").close(); $("#other").textContent = BOOK[me === "him" ? "her" : "him"]; $("#linkL").hidden = $("#copy").hidden = true; $("#make").hidden = false; $("#pass").value = $("#invMsg").textContent = ""; $("#invite").showModal(); }
+$("#setup").onclick = () => { $("#keyT").textContent = "Setup code from GitHub (once only)"; $("#setup").hidden = true; $("#err").hidden = true; $("#key").focus(); };
 $("#toInvite").onclick = invite; $("#later").onclick = () => $("#invite").close();
 $("#invF").onsubmit = async e => {
   e.preventDefault(); const p = $("#pass").value.trim(); if (p.length < 4) { $("#invMsg").textContent = "Type a password with at least 4 letters."; return; }
@@ -299,7 +300,7 @@ $("#invF").onsubmit = async e => {
 $("#copy").onclick = async () => { try { await navigator.clipboard.writeText($("#link").value); $("#copy").textContent = "Copied"; setTimeout(() => $("#copy").textContent = "Copy link", 2000); } catch { $("#link").select(); $("#invMsg").textContent = "Press and hold the link to copy it."; } };
 
 /* ---- the door: who you are, and the password ---- */
-function door() { pick(me); $("#keyL").hidden = PREVIEW; $("#key").value = ""; $("#err").hidden = true; $("#keyT").textContent = keep.get("lock") ? "Password" : "GitHub key (first time only)"; $("#toInvite").hidden = PREVIEW || !me || !keep.get("key"); if (!$("#door").open) $("#door").showModal(); }
+function door() { pick(me); $("#keyL").hidden = PREVIEW; $("#key").value = ""; $("#err").hidden = true; $("#keyT").textContent = "Password"; $("#setup").hidden = PREVIEW || !!keep.get("lock") || !!keep.get("key"); $("#toInvite").hidden = PREVIEW || !me || !keep.get("key"); if (!$("#door").open) $("#door").showModal(); }
 function pick(who) { $$("[data-me]").forEach(b => b.setAttribute("aria-pressed", b.dataset.me === who)); }
 function fail(t) { $("#err").textContent = t; $("#err").hidden = false; }
 $$("[data-me]").forEach(b => b.onclick = () => pick(b.dataset.me));
@@ -309,8 +310,8 @@ $("#doorF").onsubmit = async e => {
   e.preventDefault(); const who = $('[data-me][aria-pressed="true"]')?.dataset.me, old = keep.get("key"), typed = $("#key").value.trim();
   if (!who) return fail("Tap your name first.");
   const raw = /^(github_pat_|ghp_)/.test(typed);
-  if (!PREVIEW && !typed && (!old || invited)) return fail(keep.get("lock") ? "Type the password first." : "Paste the GitHub key first.");
-  if (typed && !raw && !keep.get("lock")) return fail("Open the private invite link first, then type the password. If you're setting this up, paste the GitHub key.");
+  if (!PREVIEW && !typed && (!old || invited)) return fail("Type the password first.");
+  if (typed && !raw && !keep.get("lock")) return fail("This phone needs the private invite link first. Open the link, then type the password.");
   $("#enter").disabled = true;
   if (typed) {
     try { keep.set("key", raw ? typed : await unlock(keep.get("lock"), typed)); }
