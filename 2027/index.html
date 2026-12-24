@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Our 2027 scrapbook</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chonburi&family=Figtree:wght@400;500;600&family=Gaegu:wght@400;700&display=swap">
+<style>
+/* the paper changes with the month, so the book is its own colour in light and dark */
+:root{color-scheme:light;--paper:#f3b6c4;--ink:#3b0f1f;--him:#1f4fd8;--her:#d92f5c}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;min-height:100svh;background:var(--paper);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;transition:background .5s}
+h1,h2,h3,p{margin:0}h1,h2{font-family:Chonburi,Georgia,serif;font-weight:400;line-height:1.05}
+button,.btn,input,select{font:inherit;color:inherit}
+button,.btn{min-height:44px;padding:0 16px;border:0;border-radius:10px;background:#ffffff8c;font-weight:600;cursor:pointer;display:inline-grid;place-items:center}
+button:hover,.btn:hover{background:#ffffffd0}button:disabled{opacity:.4;cursor:default}
+.solid{background:var(--ink);color:#fff}.solid:hover{background:var(--ink);opacity:.9}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.hide{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;align-items:center;gap:8px;padding:10px 16px;max-width:1100px;margin:auto}
+header p{flex:1;font-weight:600;line-height:1.25}header small{display:block;font-weight:400;font-size:13px}
+#note{background:#fff;padding:10px 16px;font-size:14px;text-align:center}
+</style>
+<p id="note" hidden></p>
+<header>
+  <p><span id="names"></span><small id="count"></small></p>
+  <button id="toToday">Today</button><button id="toYear">Whole year</button>
+</header>
+
+<style>
+#day{max-width:1100px;margin:auto;padding:6px 16px 96px;touch-action:pan-y}
+#head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+#head h1{font-size:clamp(38px,9vw,76px)}#head p{font-size:16px}
+#spread{display:grid;gap:14px;margin-top:14px}
+#spread.turn{animation:turn .35s ease-out}@keyframes turn{from{opacity:0;transform:translateX(var(--from,30px)) rotate(.6deg)}}
+.shot{position:relative;width:min(72vw,33svh,460px);min-width:200px;background:#fff;padding:10px 10px 8px;box-shadow:0 10px 22px -10px #0007;rotate:-2.2deg;border-radius:2px}
+.shot.her{justify-self:end;rotate:1.8deg}
+.shot::before{content:"";position:absolute;z-index:2;top:-12px;left:50%;width:92px;height:26px;margin-left:-46px;background:repeating-linear-gradient(90deg,#fff6 0 8px,#0000 8px 16px),var(--c);opacity:.82;rotate:-3deg}
+.shot.her::before{rotate:4deg}.him{--c:var(--him)}.her{--c:var(--her)}
+.frame{position:relative;display:grid;place-items:center;width:100%;aspect-ratio:1;padding:0;border-radius:0;background:color-mix(in srgb,var(--c) 11%,#fff);color:var(--c);text-align:center;overflow:hidden;cursor:pointer}
+.frame:hover{background:color-mix(in srgb,var(--c) 17%,#fff)}div.frame{cursor:default}
+.frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.frame svg{width:52px;height:52px;display:block;margin:0 auto 6px}
+.frame b{padding:0 14px;font-size:16px}
+.cap{width:100%;min-height:44px;border:0;background:none;padding:4px 4px 0;font:400 21px/1.2 Gaegu,"Comic Sans MS",cursive;color:#2a2024;border-radius:4px}
+p.cap{display:flex;align-items:center;overflow-wrap:anywhere}.cap::placeholder{color:#6d6065}
+@media(min-width:760px){#spread{grid-template-columns:1fr 1fr;gap:6%;margin-top:34px;align-items:start}.shot{width:100%;max-width:min(460px,60svh);justify-self:end}.shot.her{justify-self:start;margin-top:44px}}
+nav{position:fixed;inset:auto 0 0;display:flex;gap:10px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--paper);transition:background .5s}
+nav button{flex:1;max-width:540px;min-height:48px}nav{justify-content:center}
+</style>
+<main id="day">
+  <div id="head"><h1 id="date"></h1><p id="which"></p></div>
+  <div id="spread"></div>
+  <nav aria-label="Pages"><button id="prev">← Day before</button><button id="next">Day after →</button></nav>
+</main>
+
+<style>
+#year{max-width:1100px;margin:auto;padding:10px 16px 60px}
+#year h1{font-size:clamp(34px,8vw,64px)}#year>p{margin:8px 0 22px;max-width:36em}
+#months{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.month{background:var(--p);color:var(--i);padding:16px 14px;border-radius:6px;box-shadow:0 8px 18px -12px #0008}
+.month h2{font-size:24px;margin-bottom:10px}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.days button{min-height:40px;padding:0;border-radius:6px;font-size:14px;background:#ffffff75;color:inherit}
+.days .h{background:linear-gradient(105deg,var(--him) 50%,#ffffff75 50%)}.days .w{background:linear-gradient(105deg,#ffffff75 50%,var(--her) 50%)}
+.days .h.w{background:linear-gradient(105deg,var(--him) 50%,var(--her) 50%);color:#fff}
+.days span{background:#ffffffd9;color:#2a1118;border-radius:4px;padding:0 4px;font-weight:600}.days .now{outline:3px solid var(--i)}
+.key{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin:0 4px 0 10px}
+</style>
+<section id="year" hidden>
+  <h1>The whole year</h1>
+  <p>Tap any day to open its page. <i class="key" style="background:var(--him);margin-left:0"></i><span class="nHim"></span> <i class="key" style="background:var(--her)"></i><span class="nHer"></span></p>
+  <div id="months"></div>
+</section>
+
+<style>
+dialog{border:0;padding:20px;border-radius:14px;width:min(94vw,560px);max-height:94svh;background:#fff;color:#2a1118;overflow:auto}
+dialog::backdrop{background:#1c060ecc}dialog img{display:block;width:100%;max-height:68svh;object-fit:contain;background:#f1eaec}
+dialog h2{font-size:28px;margin-bottom:10px}dialog button,dialog .btn{background:#f0e6e9}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.row>*{flex:1 1 auto}
+dialog .solid{background:#3b0f1f}label.f{display:block;font-weight:600;margin-top:14px}
+label.f input{display:block;width:100%;min-height:48px;margin-top:4px;padding:0 12px;border:2px solid #b9a3aa;border-radius:10px;font-weight:400;font-size:16px}
+.pick{display:flex;gap:8px}.pick button{flex:1}.pick [aria-pressed=true]{background:var(--c);color:#fff}
+#err{color:#a80f2f;font-weight:600;margin-top:12px}
+</style>
+<dialog id="view" aria-label="Photo"><img id="big" alt=""><div class="row">
+  <button id="close">Close</button><button id="swap">Change photo</button><button id="drop">Remove</button></div></dialog>
+
+<dialog id="door" aria-labelledby="doorT">
+  <h2 id="doorT">Who's this?</h2>
+  <div class="pick"><button class="him" data-me="him" aria-pressed="false"><span class="nHim"></span></button><button class="her" data-me="her" aria-pressed="false"><span class="nHer"></span></button></div>
+  <form id="doorF"><label class="f" id="keyL">Our secret key<input id="key" type="password" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+  <p id="err" role="alert" hidden></p><div class="row"><button class="solid" id="enter">Open our scrapbook</button></div></form>
+</dialog>
+<input class="hide" id="file" type="file" accept="image/*" tabindex="-1" aria-hidden="true">
+
+<script>
+/* ---------- SETTINGS ---------- */
+const BOOK = {
+  him: "Sanmi", her: "Success",
+  repo: "medembabs-ops/our-2027"    // the PRIVATE GitHub repo that holds the photos
+};
+/* Opened anywhere except your own website, the book runs as a preview and keeps photos on that device only. */
+const PREVIEW = !/\.github\.io$/.test(location.hostname);
+/* ------------------------------ */
+{
+const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const keep = { get(k) { try { return localStorage.getItem("book27-" + k) || ""; } catch { return ""; } }, set(k, v) { try { v ? localStorage.setItem("book27-" + k, v) : localStorage.removeItem("book27-" + k); } catch {} } };
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const LOOK = [["#a9cdf0","#0d2a4a"],["#f3b0c1","#470f22"],["#b9dfa3","#17380f"],["#f7dc6f","#40300a"],["#c9b6ee","#2b1754"],["#ffb07c","#4a1e06"],["#7fd6cf","#083a37"],["#f59a94","#4c1010"],["#d6c39a","#392a0c"],["#ef9a52","#401b03"],["#b6a3b8","#2c1830"],["#e27d86","#3d0a12"]];
+const day = n => new Date(2027, 0, n + 1);                       // page 0 is 1 January
+const id = n => { const d = day(n); return String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const today = () => { const t = new Date(); return Math.min(364, Math.max(0, Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - day(0)) / 864e5))); };
+
+/* ---- where photos live: a private GitHub repo ---- */
+const github = {
+  shas: {}, caps: { him: {}, her: {} }, capSha: {}, pics: {},
+  async call(path, opt = {}, raw) {
+    const r = await fetch("https://api.github.com/repos/" + BOOK.repo + path, { cache: "no-store", ...opt, headers: { Authorization: "Bearer " + keep.get("key"), Accept: raw ? "application/vnd.github.raw+json" : "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" } });
+    if (!r.ok) throw Object.assign(new Error("GitHub " + r.status), { status: r.status });
+    return raw ? r.blob() : r.json();
+  },
+  async open() {
+    const repo = await this.call("");
+    if (!repo.private) throw new Error("PUBLIC");
+    await this.load();
+  },
+  async load() {
+    const none = e => { if (e.status === 404) return []; throw e; };
+    const [pics, caps] = await Promise.all([this.call("/contents/photos").catch(none), this.call("/contents/captions").catch(none)]);
+    this.shas = Object.fromEntries(pics.map(f => [f.name.replace(".jpg", ""), f.sha]));
+    for (const f of caps) { const side = f.name.replace(".json", ""); if (side in this.caps && this.capSha[side] !== f.sha) { this.caps[side] = JSON.parse(await (await this.call("/git/blobs/" + f.sha, {}, true)).text()); this.capSha[side] = f.sha; } }
+  },
+  has(d, side) { return !!this.shas[d + "-" + side]; },
+  caption(d, side) { return this.caps[side][d] || ""; },
+  async photo(d, side) { const sha = this.shas[d + "-" + side]; return this.pics[sha] ||= URL.createObjectURL(new Blob([await this.call("/git/blobs/" + sha, {}, true)], { type: "image/jpeg" })); },
+  /* both people can save at the same moment, so a clash is simply tried again */
+  async write(path, method, body, sha) {
+    for (let k = 0; ; k++) {
+      try { return await this.call("/contents/" + path, { method, body: JSON.stringify({ message: "Scrapbook", ...body, ...(sha ? { sha } : {}) }) }); }
+      catch (e) {
+        if (k > 3 || (e.status !== 409 && e.status !== 422)) throw e;
+        await new Promise(r => setTimeout(r, 500 * (k + 1)));
+        sha = await this.call("/contents/" + path).then(f => f.sha, () => "");
+      }
+    }
+  },
+  async save(d, side, blob) {
+    const k = d + "-" + side, content = await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result.split(",")[1]); f.readAsDataURL(blob); });
+    this.shas[k] = (await this.write("photos/" + k + ".jpg", "PUT", { content }, this.shas[k])).content.sha;
+  },
+  async remove(d, side) { const k = d + "-" + side; await this.write("photos/" + k + ".jpg", "DELETE", {}, this.shas[k]); delete this.shas[k]; },
+  async setCaption(d, side, text) {
+    this.caps[side][d] = text;
+    const bytes = new TextEncoder().encode(JSON.stringify(this.caps[side]));
+    this.capSha[side] = (await this.write("captions/" + side + ".json", "PUT", { content: btoa(Array.from(bytes, b => String.fromCharCode(b)).join("")) }, this.capSha[side])).content.sha;
+  }
+};
+/* ---- preview: photos stay in this browser ---- */
+const local = {
+  all: {}, db: null,
+  open() { return new Promise(done => { try { const q = indexedDB.open("book27", 1); q.onupgradeneeded = () => q.result.createObjectStore("p"); q.onerror = () => done(); q.onsuccess = () => { this.db = q.result; const c = this.db.transaction("p").objectStore("p").openCursor(); c.onsuccess = () => { const r = c.result; if (r) { this.all[r.key] = r.value; r.continue(); } else done(); }; c.onerror = () => done(); }; } catch { done(); } }); },
+  async load() {}, put(k) { try { const s = this.db.transaction("p", "readwrite").objectStore("p"); this.all[k] ? s.put(this.all[k], k) : s.delete(k); } catch {} },
+  has(d, side) { return !!this.all[d + "-" + side]?.blob; }, caption(d, side) { return this.all[d + "-" + side]?.text || ""; },
+  async photo(d, side) { const e = this.all[d + "-" + side]; if (e.of !== e.blob) { e.url = URL.createObjectURL(e.blob); e.of = e.blob; } return e.url; },
+  async save(d, side, blob) { const k = d + "-" + side; this.all[k] = { text: this.all[k]?.text || "", blob }; this.put(k); },
+  async remove(d, side) { const k = d + "-" + side; this.all[k] = { text: this.all[k].text }; this.put(k); },
+  async setCaption(d, side, text) { const k = d + "-" + side; this.all[k] = { ...this.all[k], text }; this.put(k); }
+};
+const store = PREVIEW ? local : github;
+let me = keep.get("me"), page = today(), busy = false, noteT;
+
+function say(text, stay) { clearTimeout(noteT); $("#note").textContent = text; $("#note").hidden = !text; if (text && !stay) noteT = setTimeout(rest, 5000); }
+function rest() { PREVIEW ? say("Preview: photos stay on this device and aren't shared yet.", true) : say(""); }
+function trouble(e) { console.warn(e); say(e.status === 401 || e.status === 403 ? "The secret key isn't working any more. Tap your name to enter it again." : "That didn't save. Check your connection and try again."); }
+
+/* ---- shrink photos before saving (also drops the location stored inside them) ---- */
+async function shrink(file) {
+  const url = URL.createObjectURL(file), img = new Image(); img.src = url;
+  try { await img.decode(); } catch { throw new Error("PHOTO"); }
+  const k = Math.min(1, 1500 / Math.max(img.naturalWidth, img.naturalHeight)), c = el("canvas", { width: Math.round(img.naturalWidth * k), height: Math.round(img.naturalHeight * k) });
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+  return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error("PHOTO")), "image/jpeg", .82));
+}
+const ICON = '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" aria-hidden="true"><path d="M5 15h9l4-6h12l4 6h9v25H5z"/><circle cx="24" cy="27" r="8"/></svg>';
+
+function shot(side) {
+  const d = id(page), mine = side === me, name = BOOK[side], has = store.has(d, side), text = store.caption(d, side);
+  const box = el("section", { className: "shot " + side, ariaLabel: name + "'s photo" }), frame = el(has || mine ? "button" : "div", { className: "frame" });
+  if (has) {
+    const img = el("img", { alt: text || name + "'s photo" }), msg = el("b", { textContent: "Opening photo…" }); frame.append(msg);
+    store.photo(d, side).then(u => { img.src = u; frame.append(img); }, () => msg.textContent = "Couldn't open this photo");
+    frame.onclick = () => { if (!img.src) return; $("#big").src = img.src; $("#big").alt = img.alt; $("#swap").hidden = $("#drop").hidden = !mine; $("#view").showModal(); };
+  } else {
+    const inner = el("div"); inner.innerHTML = mine ? ICON : ""; inner.append(el("b", { textContent: mine ? "Add your photo" : "Waiting for " + name })); frame.append(inner);
+    if (mine) frame.onclick = () => $("#file").click();
+  }
+  box.append(frame);
+  if (mine) {
+    const cap = el("input", { className: "cap", id: "cap-" + side, value: text, maxLength: 90, placeholder: "Write something…", ariaLabel: "Your caption" });
+    cap.onchange = async () => { try { await store.setCaption(d, side, cap.value.trim()); } catch (e) { trouble(e); } };
+    cap.onkeydown = e => { if (e.key === "Enter") cap.blur(); };
+    box.append(cap);
+  } else box.append(el("p", { className: "cap", textContent: text || name }));
+  return box;
+}
+function paint(turn = 0) {
+  const d = day(page), [paper, ink] = LOOK[d.getMonth()], root = document.documentElement.style;
+  root.setProperty("--paper", paper); root.setProperty("--ink", ink);
+  $("#date").textContent = d.getDate() + " " + MONTHS[d.getMonth()];
+  $("#which").textContent = d.toLocaleDateString("en-GB", { weekday: "long" }) + ", page " + (page + 1) + " of 365";
+  const s = $("#spread"); s.replaceChildren(shot("him"), shot("her"));
+  if (turn) { s.style.setProperty("--from", turn * 50 + "px"); s.classList.remove("turn"); void s.offsetWidth; s.classList.add("turn"); }
+  $("#prev").disabled = page === 0; $("#next").disabled = page === 364;
+  count();
+}
+function count() {
+  let n = 0; for (let k = 0; k < 365; k++) n += store.has(id(k), "him") + store.has(id(k), "her");
+  $("#count").textContent = n + " of 730 photos";
+}
+function go(n, turn) { document.activeElement?.blur?.(); page = Math.min(364, Math.max(0, n)); $("#year").hidden = true; $("#day").hidden = false; $("#toYear").textContent = "Whole year"; paint(turn); scrollTo(0, 0); }
+function year() {
+  $("#months").replaceChildren(...MONTHS.map((name, m) => {
+    const box = el("section", { className: "month" }, el("h2", { textContent: name })), grid = el("div", { className: "days" });
+    box.style.cssText = `--p:${LOOK[m][0]};--i:${LOOK[m][1]}`;
+    for (let k = 0; k < 365; k++) if (day(k).getMonth() === m) {
+      const h = store.has(id(k), "him"), w = store.has(id(k), "her"), b = el("button", { ariaLabel: day(k).getDate() + " " + name + (h && w ? ", both photos in" : h ? ", " + BOOK.him + "'s photo in" : w ? ", " + BOOK.her + "'s photo in" : ", empty") });
+      b.append(h || w ? el("span", { textContent: day(k).getDate() }) : day(k).getDate());
+      b.className = (h ? "h " : "") + (w ? "w " : "") + (k === page ? "now" : ""); if (day(k).getDate() === 1) b.style.gridColumnStart = (day(k).getDay() + 6) % 7 + 1;
+      b.onclick = () => go(k); grid.append(b);
+    }
+    box.append(grid); return box;
+  }));
+  $("#day").hidden = true; $("#year").hidden = false; $("#toYear").textContent = "Back to page"; scrollTo(0, 0);
+}
+
+$("#names").textContent = BOOK.him + " & " + BOOK.her + ", 2027";
+$$(".nHim").forEach(e => e.textContent = BOOK.him); $$(".nHer").forEach(e => e.textContent = BOOK.her);
+$("#prev").onclick = () => go(page - 1, -1); $("#next").onclick = () => go(page + 1, 1);
+$("#toToday").onclick = () => go(today(), 1);
+$("#toYear").onclick = () => $("#year").hidden ? year() : go(page);
+addEventListener("keydown", e => { if (/INPUT/.test(e.target.tagName) || document.querySelector("dialog[open]") || $("#day").hidden) return; if (e.key === "ArrowLeft") go(page - 1, -1); if (e.key === "ArrowRight") go(page + 1, 1); });
+let from = null;
+$("#day").addEventListener("touchstart", e => from = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null, { passive: true });
+$("#day").addEventListener("touchend", e => { if (!from) return; const x = e.changedTouches[0].clientX - from[0], y = e.changedTouches[0].clientY - from[1]; from = null; if (Math.abs(x) > 70 && Math.abs(x) > 2 * Math.abs(y)) go(page + (x < 0 ? 1 : -1), x < 0 ? 1 : -1); });
+
+$("#close").onclick = () => $("#view").close();
+$("#swap").onclick = () => { $("#view").close(); $("#file").click(); };
+let sure = 0;
+$("#drop").onclick = async () => {
+  if (!sure) { sure = 1; $("#drop").textContent = "Tap again to remove"; return; }
+  $("#view").close(); try { await store.remove(id(page), me); paint(); } catch (e) { trouble(e); }
+};
+$("#view").addEventListener("close", () => { sure = 0; $("#drop").textContent = "Remove"; });
+$("#file").onchange = async () => {
+  const f = $("#file").files[0], n = page; $("#file").value = ""; if (!f || busy) return;
+  busy = true; say("Sticking your photo in…", true);
+  try { await store.save(id(n), me, await shrink(f)); if (n === page && $("#year").hidden) paint(); say("Your photo is in the book."); }
+  catch (e) { e.message === "PHOTO" ? say("That file wouldn't open as a photo. Try a JPEG or a screenshot of it.") : trouble(e); }
+  busy = false;
+};
+
+/* ---- the door: who you are, and the key ---- */
+function door() { pick(me); $("#keyL").hidden = PREVIEW; $("#key").value = ""; $("#err").hidden = true; if (!$("#door").open) $("#door").showModal(); }
+function pick(who) { $$("[data-me]").forEach(b => b.setAttribute("aria-pressed", b.dataset.me === who)); }
+function fail(t) { $("#err").textContent = t; $("#err").hidden = false; }
+$$("[data-me]").forEach(b => b.onclick = () => pick(b.dataset.me));
+$("#names").parentElement.onclick = door; $("#names").parentElement.style.cursor = "pointer";
+$("#door").addEventListener("cancel", e => { if (!me || (!PREVIEW && !keep.get("key"))) e.preventDefault(); });
+$("#doorF").onsubmit = async e => {
+  e.preventDefault(); const who = $('[data-me][aria-pressed="true"]')?.dataset.me, old = keep.get("key"), typed = $("#key").value.trim();
+  if (!who) return fail("Tap your name first.");
+  if (!PREVIEW && !typed && !old) return fail("Paste the secret key first.");
+  if (typed) keep.set("key", typed);
+  $("#enter").disabled = true;
+  try { await store.open(); me = who; keep.set("me", me); $("#door").close(); rest(); paint(); }
+  catch (x) { keep.set("key", old); fail(x.message === "PUBLIC" ? "The photo repo is public. Make it private on GitHub first, so nobody else can see your pictures." : x.status === 401 ? "That key isn't right. Copy it again and paste the whole thing." : x.status === 404 || x.status === 403 ? "This key can't open " + BOOK.repo + ". Check the repo exists and the key is allowed to use it." : "Couldn't connect. Check your internet and try again."); }
+  $("#enter").disabled = false;
+};
+/* pick up the other person's photos when you come back to the page */
+document.addEventListener("visibilitychange", async () => { if (document.hidden || PREVIEW || !me || busy || document.querySelector("dialog[open]") || document.activeElement?.className === "cap") return; try { await store.load(); $("#year").hidden ? paint() : year(); } catch {} });
+
+paint(); rest();
+if (me && (PREVIEW || keep.get("key"))) store.open().then(() => paint(), e => { if (e.status || e.message === "PUBLIC") door(); else say("Couldn't connect. Check your internet and reload the page.", true); }); else door();
+}
+</script>
+</body>
+</html>
